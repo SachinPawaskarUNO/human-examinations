@@ -452,7 +452,9 @@ watch(
                 class="he-diagram"
                 :data-sketch="sketch.id"
             >
-                <figcaption class="he-diagram-caption">{{ sketch.label }}</figcaption>
+                <figcaption class="he-diagram-caption">
+                    {{ sketch.label }}
+                </figcaption>
 
                 <p v-if="failed[sketch.id]" class="he-diagram-error" role="alert">
                     This anatomical view could not be loaded. Select another view or
@@ -738,15 +740,17 @@ watch(
 }
 
 .he-diagram-caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
     margin-bottom: 1rem;
     text-align: center;
     font-weight: 600;
 }
 
 .he-diagrams--paired .he-diagram-caption {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     min-height: 2.8em;
 }
 
