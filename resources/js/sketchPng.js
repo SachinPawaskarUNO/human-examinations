@@ -13,7 +13,7 @@ const maxLegendRows = Math.floor(page.height * 0.2 / legendRowHeight);
 function legendColumnsFor(count) {
     return count > 20 ? 5 : count > 12 ? 4 : legendColumns;
 }
-const credit = 'Artwork: INTERPOL DVI Form 2023, physical PDF page 14, Appendix 2 (835 Body Sketch). Anatomical left and right refer to the subject. Extracted with permission.';
+const credit = 'Artwork: INTERPOL DVI Form 2023, physical PDF page 14, Appendix 2 (835 Body Sketch). Anatomical left and right refer to the subject.';
 
 export function sketchMarkers(sketch, observations, markerColors = {}) {
     return observations.flatMap((observation) => {
@@ -27,6 +27,11 @@ export function sketchMarkers(sketch, observations, markerColors = {}) {
             colors: observationStyle(observation.type, markerColors),
         }];
     });
+}
+
+// The sketches that "Export all PNGs" includes: only those with markers.
+export function markedSketches(sketches, observations) {
+    return sketches.filter((sketch) => sketchMarkers(sketch, observations).length);
 }
 
 function wrapText(text, maxWidth, measure) {

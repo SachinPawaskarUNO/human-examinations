@@ -8,7 +8,8 @@ import {getObservationLocation} from '../observationLocations.js';
 import {observationStyle} from '../observationTypes.js';
 import {bodyRegions, suggestRegion} from '../observationRegions.js';
 import {sketchGroups, sketches} from '../sketches.js';
-import {renderSketchPng} from '../sketchPng.js';
+import {markedSketches, renderSketchPng} from '../sketchPng.js';
+import {zipFiles} from '../zipFile.js';
 import {createObservationHistory, observationFields, sameObservation} from '../observationHistory.js';
 
 const props = defineProps({
@@ -276,6 +277,22 @@ async function exportSketchPng(sketch, complete) {
     } catch (error) { complete({_form: error.message}); }
 }
 
+async function exportAllSketchPngs(_, complete) {
+    if (!exportEnabled.value) { complete({_form: 'Export is unavailable.'}); return; }
+    if (observationPending.value || draft.value) { complete({_form: 'Save or cancel the current observation first.'}); return; }
+    const marked = markedSketches(sketches, observations.value);
+    if (!marked.length) { complete({_form: 'Place a marker on a sketch first.'}); return; }
+    try {
+        const files = [];
+        for (const sketch of marked) {
+            const png = await renderSketchPng(sketch, observations.value, {examination: examination.value, markerColors: props.markerColors});
+            files.push({name: `human-examination-${sketch.id}.png`, content: png});
+        }
+        downloadFile(await zipFiles(files), 'human-examination-sketches.zip', 'application/zip');
+        complete();
+    } catch (error) { complete({_form: error.message}); }
+}
+
 const draftLocation = computed(() => {
     const location = getObservationLocation(draft.value);
     const saved = savedLocation.value;
@@ -514,6 +531,7 @@ function details(o) {
                     @import="importExamination"
                     @export="exportExamination"
                     @export-sketch="exportSketchPng"
+                    @export-sketches="exportAllSketchPngs"
                 />
                 <button
                     v-if="features.new_examination !== false"
