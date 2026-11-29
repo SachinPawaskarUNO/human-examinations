@@ -22,7 +22,7 @@ class HumanExaminationsSeeder extends Seeder
     public function run(): void
     {
         if (app()->isProduction()) {
-            $this->command?->warn('Skipped sample examinations in production.');
+            $this->command->warn('Skipped sample examinations in production.');
 
             return;
         }
