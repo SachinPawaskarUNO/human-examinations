@@ -112,10 +112,11 @@ so it is safe to leave in your `DatabaseSeeder`. The samples use the references
 `SAMPLE-001` to `SAMPLE-003`, or your `reference_format` when one is set, and
 running it again does not duplicate them.
 Observation types use your configured enum, falling back to `Unspecified` when
-it lacks a sample type such as `Scar`. Person names are saved only when
+it lacks a sample type. Person names are saved only when
 `person_name` is `'typed'`.
 
-The installer can run it for you after migrating:
+You can also add the samples while installing by passing `--seed` with
+`--migrate`:
 
 ```bash
 php artisan human-examinations:install --migrate --seed --no-interaction

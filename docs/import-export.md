@@ -6,19 +6,17 @@
 
 Use **Export → Export JSON** for a portable examination, or **Export CSV** for a spreadsheet. **Import JSON** opens a file chooser and a confirmation showing the examination reference and observation count. Save or cancel an open observation form before transferring files.
 
+In the workbench, confirming an import creates a **new examination** and opens its workspace. Existing examinations remain unchanged. In the reusable workspace's default local mode, confirmation replaces its in-memory examination and observations instead; export first to keep a copy. A successful local import clears observation undo/redo history. Invalid files and failed requests leave the current examination intact and show errors. Failed imports can be retried from the confirmation.
+
 ## PNG Sketches
 
 Each sketch with saved markers has an **Export as PNG** button beside its zoom
 controls. It downloads that sketch as a US Letter page at 300 DPI, with its
 numbered markers, the examination details, a legend of the types shown, and the
-artwork credit. PNGs are created in the browser, so they need no package route;
-the button follows the same rules as JSON and CSV export. It is hidden in
-Density mode and disabled while an observation form is open.
+artwork credit. It is hidden in density mode and disabled while an observation form is open.
 
 Use **Export → Export all PNGs** to download every sketch that has saved markers
 as one `human-examination-sketches.zip`, with one PNG per sketch.
-
-In the workbench, confirming an import creates a **new examination** and opens its workspace. Existing examinations remain unchanged. In the reusable workspace's default local mode, confirmation replaces its in-memory examination and observations instead; export first to keep a copy. A successful local import clears observation undo/redo history. Invalid files and failed requests leave the current examination intact and show errors. Failed imports can be retried from the confirmation.
 
 ## What is Included
 

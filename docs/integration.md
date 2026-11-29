@@ -218,7 +218,12 @@ tab, PNG exports, and JSON and CSV exports. Set where names come from with
 
 For `'typed'`, pass `:person-name-editable="true"` to the workspace, for example
 `'personNameEditable' => config('human-examinations.person_name') === 'typed'`
-from your page. For a class, implement `ExaminationResolvesPersonName`:
+from your page.
+
+For a class, write a resolver in your app that implements
+`ExaminationResolvesPersonName`. The package doesn't know where your names are
+kept: whenever it shows or exports an examination, it calls your resolver's
+`personName()` with that examination and uses whatever it returns.
 
 ```php
 use HumanExaminations\HumanExaminations\Contracts\ExaminationResolvesPersonName;
@@ -236,6 +241,21 @@ class PatientName implements ExaminationResolvesPersonName
 ```php
 'person_name' => App\Support\PatientName::class,
 ```
+
+The package includes only the interface, so you create the class in your app.
+The example's `patient` relationship is also yours: add it to the package's
+model from a service provider's `boot()` method, as the workbench demo does:
+
+```php
+use App\Models\Patient;
+use HumanExaminations\HumanExaminations\Models\HumanExamination;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+HumanExamination::resolveRelationUsing('patient', fn (HumanExamination $examination): HasOne => $examination->hasOne(Patient::class, 'human_examination_id'));
+```
+
+Your table doesn't need a `name` column. Return any string, such as a first and
+last name joined, or `null` for no name.
 
 `RecordData::examination()` and the package's exports then include the name.
 Unless `person_name` is `'typed'`, the package does not save names from
