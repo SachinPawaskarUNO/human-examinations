@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace HumanExaminations\HumanExaminations\Enums;
 
-enum ExaminationObservationType: string
+enum ObservationType: string
 {
     case Unspecified = 'Unspecified';
     case Scar = 'Scar';

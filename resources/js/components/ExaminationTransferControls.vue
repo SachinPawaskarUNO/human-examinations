@@ -8,7 +8,7 @@ const props = defineProps({
     maxFileBytes: {type: Number, default: 10485760},
     maxObservations: {type: Number, default: 10000},
 });
-const emit = defineEmits(['import', 'export', 'export-sketch', 'export-sketches', 'busy']);
+const emit = defineEmits(['import', 'export', 'busy']);
 const input = ref(null), dialog = ref(null), menu = ref(null);
 const file = ref(null), preview = ref(null), reading = ref(false), pending = ref(false);
 const errors = ref([]), notice = ref('');
@@ -66,15 +66,6 @@ function exportFile(format) {
     menu.value?.removeAttribute('open');
     perform('export', format, `${format.toUpperCase()} export downloaded.`);
 }
-function exportAllSketches() {
-    menu.value?.removeAttribute('open');
-    perform('export-sketches', null, 'PNG zip downloaded.');
-}
-// The PNG buttons are on the sketches, but share these controls' progress and error messages.
-function exportSketch(sketch) {
-    perform('export-sketch', sketch, 'PNG export downloaded.');
-}
-defineExpose({exportSketch});
 </script>
 
 <template>
@@ -86,7 +77,6 @@ defineExpose({exportSketch});
             <div class="he-export-options">
                 <button type="button" :disabled="unavailable" @click="exportFile('json')">Export JSON</button>
                 <button type="button" :disabled="unavailable" @click="exportFile('csv')">Export CSV</button>
-                <button type="button" :disabled="unavailable" @click="exportAllSketches">Export all PNGs</button>
             </div>
         </details>
         <div v-if="!preview && (reading || pending || notice || errors.length)" class="he-transfer-feedback">

@@ -6,7 +6,7 @@ namespace HumanExaminations\HumanExaminations\Http\Controllers;
 
 use HumanExaminations\HumanExaminations\Actions\ExportExamination;
 use HumanExaminations\HumanExaminations\Actions\ImportExamination;
-use HumanExaminations\HumanExaminations\Models\HumanExamination;
+use HumanExaminations\HumanExaminations\Models\Examination;
 use HumanExaminations\HumanExaminations\Support\ExaminationDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExaminationTransferController
 {
-    public function export(Request $request, HumanExamination $examination, ExportExamination $exportExamination): StreamedResponse
+    public function export(Request $request, Examination $examination, ExportExamination $exportExamination): StreamedResponse
     {
         Gate::authorize('view', $examination);
         $request->validate(['format' => ['sometimes', 'required', 'string', Rule::in(['json', 'csv'])]]);
@@ -37,7 +37,7 @@ class ExaminationTransferController
 
     public function import(Request $request, ImportExamination $importExamination): RedirectResponse
     {
-        Gate::authorize('create', HumanExamination::class);
+        Gate::authorize('create', Examination::class);
         $request->validate(['file' => ['required', 'file', 'max:'.(int) config('human-examinations.transfer.max_file_kilobytes', 10240)]]);
         /** @var UploadedFile $file */
         $file = $request->file('file');
@@ -62,12 +62,9 @@ class ExaminationTransferController
             throw new RuntimeException('Unable to open the export stream.');
         }
         fwrite($stream, "\xEF\xBB\xBF");
-        // The export includes person_name only when the `person_name` config is set.
-        $personName = array_key_exists('person_name', $document['examination']) ? ['person_name'] : [];
-        $examinationFields = ['reference', 'examiner', ...$personName, 'date', 'notes'];
-        fputcsv($stream, ['examination_reference', 'examiner', ...$personName, 'date', 'examination_notes', ...ExaminationDocument::OBSERVATION_FIELDS], escape: '');
+        fputcsv($stream, ['examination_reference', 'examiner', 'date', 'examination_notes', ...ExaminationDocument::OBSERVATION_FIELDS], escape: '');
         foreach ($document['observations'] ?: [[]] as $observation) {
-            $values = [...array_map(fn (string $field): mixed => $document['examination'][$field] ?? null, $examinationFields), ...array_map(fn (string $field): mixed => $observation[$field] ?? null, ExaminationDocument::OBSERVATION_FIELDS)];
+            $values = [...array_map(fn (string $field): mixed => $document['examination'][$field] ?? null, ExaminationDocument::EXAMINATION_FIELDS), ...array_map(fn (string $field): mixed => $observation[$field] ?? null, ExaminationDocument::OBSERVATION_FIELDS)];
             fputcsv($stream, array_map(function (mixed $value): string {
                 $text = (string) ($value ?? '');
 

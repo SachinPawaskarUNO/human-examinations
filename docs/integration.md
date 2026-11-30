@@ -56,17 +56,17 @@ service provider:
 
 ```php
 use App\Policies\ExaminationPolicy;
-use HumanExaminations\HumanExaminations\Models\HumanExamination;
+use HumanExaminations\HumanExaminations\Models\Examination;
 use Illuminate\Support\Facades\Gate;
 
 public function boot(): void
 {
-    Gate::policy(HumanExamination::class, ExaminationPolicy::class);
+    Gate::policy(Examination::class, ExaminationPolicy::class);
 }
 ```
 
 You can generate the policy with
-`php artisan make:policy ExaminationPolicy --model="HumanExaminations\HumanExaminations\Models\HumanExamination"`.
+`php artisan make:policy ExaminationPolicy --model="HumanExaminations\HumanExaminations\Models\Examination"`.
 Implement its `create`, `view`, and `update` methods using your application's permissions
 and record or team associations. The package does not define ownership rules.
 Exports require `view`; imports require `create` and always create a new examination. See [import and export](import-export.md) for the document format, limits, configurable actions, and Vue callbacks.
@@ -125,7 +125,6 @@ Add or edit these entries in your published `config/human-examinations.php`:
     'density' => true,
     'import' => false,
     'export' => true,
-    'new_examination' => true,
 ],
 'marker_colors' => [
     'Scar' => ['fill' => '#315a81', 'text' => '#ffffff'],
@@ -133,7 +132,7 @@ Add or edit these entries in your published `config/human-examinations.php`:
 ],
 ```
 
-Every feature defaults to enabled. Turning off `undo_redo` disables observation history and its keyboard shortcuts. Turning off `density` leaves the map in Pins mode. Import and export are independent. Turn off `new_examination` to hide the New Examination button when your app creates examinations itself, for example as one step of a larger workflow, so each record has only one; consider turning off `import` too, since a persistent import also creates a new examination. A disabled transfer feature omits its package HTTP route, and direct PHP action calls remain available to host code. Rebuild the config and route caches if your app uses them.
+Every feature defaults to enabled. Turning off `undo_redo` disables observation history and its keyboard shortcuts. Turning off `density` leaves the map in Pins mode. Import and export are independent. A disabled transfer feature omits its package HTTP route, and direct PHP action calls remain available to host code. Rebuild the config and route caches if your app uses them.
 
 Key colors by the exact observation enum value, including values from custom enums. Use three- or six-digit hex colors for `fill` and `text`. Missing or invalid entries fall back to the built-in colors or the generated colors for custom types. Set both colors when needed for readable contrast.
 
@@ -204,64 +203,6 @@ In a repository checkout, the complete workbench examples are [the page componen
 
 The workspace emits `new-examination(details)` and updates its `examination` model when examination details change. The host owns creation and metadata persistence; these events do not use the observation `complete()` callback contract.
 
-## Person Names
-
-Examinations can show a person's name in the workspace header, the Examination
-tab, PNG exports, and JSON and CSV exports. Set where names come from with
-`person_name` in `config/human-examinations.php`:
-
-| Value | Names |
-| --- | --- |
-| `null` (default) | None |
-| `'typed'` | Users type them in the New Examination dialog and Examination tab. They are saved with the examination. |
-| A class | Read from your app, for example through your own relationship. Shown read-only and not saved. |
-
-For `'typed'`, pass `:person-name-editable="true"` to the workspace, for example
-`'personNameEditable' => config('human-examinations.person_name') === 'typed'`
-from your page.
-
-For a class, write a resolver in your app that implements
-`ExaminationResolvesPersonName`. The package doesn't know where your names are
-kept: whenever it shows or exports an examination, it calls your resolver's
-`personName()` with that examination and uses whatever it returns.
-
-```php
-use HumanExaminations\HumanExaminations\Contracts\ExaminationResolvesPersonName;
-use HumanExaminations\HumanExaminations\Models\HumanExamination;
-
-class PatientName implements ExaminationResolvesPersonName
-{
-    public function personName(HumanExamination $examination): ?string
-    {
-        return $examination->patient?->name;
-    }
-}
-```
-
-```php
-'person_name' => App\Support\PatientName::class,
-```
-
-The package includes only the interface, so you create the class in your app.
-The example's `patient` relationship is also yours: add it to the package's
-model from a service provider's `boot()` method, as the workbench demo does:
-
-```php
-use App\Models\Patient;
-use HumanExaminations\HumanExaminations\Models\HumanExamination;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-
-HumanExamination::resolveRelationUsing('patient', fn (HumanExamination $examination): HasOne => $examination->hasOne(Patient::class, 'human_examination_id'));
-```
-
-Your table doesn't need a `name` column. Return any string, such as a first and
-last name joined, or `null` for no name.
-
-`RecordData::examination()` and the package's exports then include the name.
-Unless `person_name` is `'typed'`, the package does not save names from
-requests or imports. Exports require `view` permission on the examination, so
-make sure that permission also covers seeing the person's name.
-
 ## Examination References
 
 References are typed by users by default. To generate them automatically
@@ -297,6 +238,6 @@ read-only in the Examination tab:
 ```
 
 The format is applied by the `CreateExamination` action, which the package's
-HTTP create route uses; calling `HumanExamination::create()` directly does not apply
+HTTP create route uses; calling `Examination::create()` directly does not apply
 it. To generate references another way, extend `CreateExamination`, override
 `formatReference()`, and register your class under `actions.create_examination`.
