@@ -4,17 +4,23 @@
 
 ## Workspace Controls
 
-Use **Export PNG** beside a sketch title to download the full sketch with its
-saved numbered markers. The image uses the workspace's marker colors and
-ignores the current zoom, pan, and display mode.
-
 Use **Export → Export JSON** for a portable examination, or **Export CSV** for a spreadsheet. **Import JSON** opens a file chooser and a confirmation showing the examination reference and observation count. Save or cancel an open observation form before transferring files.
 
 In the workbench, confirming an import creates a **new examination** and opens its workspace. Existing examinations remain unchanged. In the reusable workspace's default local mode, confirmation replaces its in-memory examination and observations instead; export first to keep a copy. A successful local import clears observation undo/redo history. Invalid files and failed requests leave the current examination intact and show errors. Failed imports can be retried from the confirmation.
 
+## PNG Sketches
+
+Each sketch with saved markers has an **Export as PNG** button beside its zoom
+controls. It downloads that sketch as a US Letter page at 300 DPI, with its
+numbered markers, the examination details, a legend of the types shown, and the
+artwork credit. It is hidden in density mode and disabled while an observation form is open.
+
+Use **Export → Export all PNGs** to download every sketch that has saved markers
+as one `human-examination-sketches.zip`, with one PNG per sketch.
+
 ## What is Included
 
-JSON preserves examination reference, examiner, date, notes, and active observations: numbers (including gaps), types, labels, region text, descriptions, measurements, sketch identifiers, and normalized coordinates. Measurements use millimetres with two decimal places; coordinates use six decimal places. Manual region text is preserved without recalculating suggestions.
+JSON preserves examination reference, examiner, date, notes, and active observations: numbers (including gaps), types, labels, region text, descriptions, measurements, sketch identifiers, and normalized coordinates. Measurements use millimetres with two decimal places; coordinates use six decimal places. Manual region text is preserved without recalculating suggestions. When the `person_name` config is set, JSON and CSV also include `person_name`; see [person names](integration.md#person-names).
 
 Database IDs, host associations, timestamps, deleted observations, undo history, zoom/pan settings, and uploaded media are excluded. Imports receive new database IDs. This is a data transfer format, rather than a database backup. Unknown custom sketch identifiers are preserved, but the receiving UI needs the matching artwork to display those markers.
 
@@ -51,6 +57,8 @@ CSV is export-only. It contains one row per active observation, with examination
 
 The format identifier, integer version, examination object, and observations array are required. Examination metadata fields are optional and nullable. Each observation needs a unique positive integer `number` and a `type` from the receiving application's configured observation enum. Remaining observation fields are optional and nullable. Locations require `sketch_id`, `x`, and `y` together, or all three null/omitted. Coordinates must be between 0 and 1; measurements must be between 0 and 99,999,999.99. Dates use `YYYY-MM-DD`. Unknown fields and unsupported versions are rejected. Files may include a UTF-8 BOM.
 
+`examination.person_name` is optional and nullable; exports include it only when the `person_name` config is set.
+
 The complete document is validated before inserting records, and the import runs inside a database transaction. A failed insert rolls back the new examination and its observations. Imported numbers are preserved; the next normal observation uses the next available number after the imported maximum.
 
 Use `{}` for empty examination details and `[]` for an empty observation list.
@@ -65,7 +73,7 @@ Enable the [optional package routes](integration.md#optional-http-routes), retai
 | --- | --- | --- | --- |
 | GET | `/human-examinations/examinations/{examination}/export?format=json` | `human-examinations.examinations.export` | `view` on the examination |
 | GET | `/human-examinations/examinations/{examination}/export?format=csv` | `human-examinations.examinations.export` | `view` on the examination |
-| POST | `/human-examinations/examinations/import` | `human-examinations.examinations.import` | `create` on `Examination::class` |
+| POST | `/human-examinations/examinations/import` | `human-examinations.examinations.import` | `create` on `HumanExamination::class` |
 
 Generate URLs with the configured route names. Exports return downloadable files. Import accepts a multipart `file` upload and redirects to `workspace_route` with the new examination, or back when no workspace route is configured. Validation errors use `file` or `document.*` keys. Soft-deleted examinations cannot be exported through these routes.
 

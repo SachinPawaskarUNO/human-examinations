@@ -2,8 +2,11 @@
 
 namespace Workbench\Database\Seeders;
 
+use HumanExaminations\HumanExaminations\Database\Seeders\HumanExaminationsSeeder;
+use HumanExaminations\HumanExaminations\Models\HumanExamination;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Workbench\App\Models\Person;
 use Workbench\Database\Factories\UserFactory;
 
 class DatabaseSeeder extends Seeder
@@ -21,5 +24,10 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        // The package's sample examinations, with a demo person linked to the first.
+        $this->call(HumanExaminationsSeeder::class);
+        $examination = HumanExamination::query()->orderBy('id')->firstOrFail();
+        Person::create(['name' => 'Jane Doe'])->humanExamination()->associate($examination)->save();
     }
 }
