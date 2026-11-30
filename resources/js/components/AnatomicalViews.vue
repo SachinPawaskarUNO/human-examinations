@@ -7,7 +7,6 @@ import {initialSketchLocation, loadSketchHitArea, locationOnSketch} from '../ske
 import {clampCamera, fitDiagram, panCamera, wheelZoomFactor, zoomCamera} from '../diagramViewport.js';
 import ObservationHeatmap from './ObservationHeatmap.vue';
 import {buildHeatmaps} from '../observationDensity.js';
-import {exportSketchPng} from '../examinationPng.js';
 
 const props = defineProps({
     observations: {type: Array, default: () => []},
@@ -19,32 +18,17 @@ const props = defineProps({
     densityEnabled: {type: Boolean, default: true},
     markerColors: {type: Object, default: () => ({})},
     initialDiagramHeight: {type: Number, default: 560},
-    pngExportEnabled: Boolean,
+    exportEnabled: {type: Boolean, default: false},
+    exportDisabled: {type: Boolean, default: false},
 });
-const emit = defineEmits(['place', 'select']);
+const emit = defineEmits(['place', 'select', 'export']);
 const mode = defineModel('mode', {type: String, default: 'pins'});
 const density = computed(() => props.densityEnabled && mode.value === 'density');
 const canPlace = computed(() => props.placementEnabled && !props.disabled && !density.value);
 const hitAreas = shallowRef({});
 const outlineErrors = ref({});
 const placementMessage = ref('');
-const exportingSketch = ref(null);
-const pngExportError = ref(null);
 let placementTimer;
-
-async function downloadSketch(sketch) {
-    if (!props.pngExportEnabled || props.disabled || exportingSketch.value) return;
-
-    exportingSketch.value = sketch.id;
-    pngExportError.value = null;
-    try {
-        await exportSketchPng(sketch, props.observations, props.markerColors);
-    } catch {
-        pngExportError.value = sketch.id;
-    } finally {
-        exportingSketch.value = null;
-    }
-}
 
 function dismissPlacementWarning() {
     clearTimeout(placementTimer);
@@ -79,6 +63,15 @@ function markersFor(sketchId) {
     // A moved marker is drawn only at its new, unsaved location.
     return markers.value.filter((marker) => marker.location.sketch_id === sketchId
         && !(preview.value && marker.number === props.draftLocation?.number));
+}
+
+function hasSavedMarkers(sketchId) {
+    return markers.value.some((marker) => marker.location.sketch_id === sketchId);
+}
+
+function exportTitle(sketch) {
+    if (!hasSavedMarkers(sketch.id)) return 'Place a marker on this sketch first';
+    return props.exportDisabled ? 'Save or cancel the current observation first' : 'Export as PNG';
 }
 
 function position(location) {
@@ -461,20 +454,7 @@ watch(
             >
                 <figcaption class="he-diagram-caption">
                     {{ sketch.label }}
-                    <button
-                        v-if="pngExportEnabled"
-                        type="button"
-                        class="he-png-button"
-                        :aria-label="`Export PNG for ${sketch.label}`"
-                        :disabled="disabled || Boolean(exportingSketch) || failed[sketch.id]"
-                        @click="downloadSketch(sketch)"
-                    >
-                        {{ exportingSketch === sketch.id ? 'Exporting…' : 'Export PNG' }}
-                    </button>
                 </figcaption>
-                <p v-if="pngExportError === sketch.id" class="he-diagram-error" role="alert">
-                    Could not export this sketch. Please try again.
-                </p>
 
                 <p v-if="failed[sketch.id]" class="he-diagram-error" role="alert">
                     This anatomical view could not be loaded. Select another view or
@@ -566,6 +546,16 @@ watch(
                         </button>
                         <button type="button" aria-label="Reset view" title="Reset this view" :disabled="disabled" @click="resetView(sketch)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6"/></svg>
+                        </button>
+                        <button
+                            v-if="exportEnabled && !density"
+                            type="button"
+                            :aria-label="`Export ${sketch.label} as PNG`"
+                            :title="exportTitle(sketch)"
+                            :disabled="disabled || exportDisabled || !hasSavedMarkers(sketch.id)"
+                            @click="emit('export', sketch)"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg>
                         </button>
                     </div>
                     <div
@@ -762,23 +752,6 @@ watch(
 
 .he-diagrams--paired .he-diagram-caption {
     min-height: 2.8em;
-}
-
-.he-png-button {
-    padding: 0.3rem 0.5rem;
-    border: 1px solid var(--he-border, #e5e5e5);
-    border-radius: 0.375rem;
-    background: var(--he-background, #fff);
-    color: inherit;
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 500;
-    cursor: pointer;
-}
-
-.he-png-button:disabled {
-    opacity: 0.45;
-    cursor: default;
 }
 
 .he-diagram-surface {
