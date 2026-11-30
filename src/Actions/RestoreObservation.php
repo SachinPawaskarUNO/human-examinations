@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace HumanExaminations\HumanExaminations\Actions;
 
-use HumanExaminations\HumanExaminations\Models\ExaminationObservation;
+use HumanExaminations\HumanExaminations\Models\Observation;
 
 class RestoreObservation
 {
-    public function handle(ExaminationObservation $observation): ExaminationObservation
+    public function handle(Observation $observation): Observation
     {
         $observation->restore();
 

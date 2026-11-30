@@ -6,7 +6,7 @@ namespace HumanExaminations\HumanExaminations\Http\Controllers;
 
 use HumanExaminations\HumanExaminations\Actions\CreateExamination;
 use HumanExaminations\HumanExaminations\Actions\UpdateExamination;
-use HumanExaminations\HumanExaminations\Models\HumanExamination;
+use HumanExaminations\HumanExaminations\Models\Examination;
 use HumanExaminations\HumanExaminations\Support\RecordRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +16,7 @@ class ExaminationController
 {
     public function store(Request $request, CreateExamination $createExamination): RedirectResponse
     {
-        Gate::authorize('create', HumanExamination::class);
+        Gate::authorize('create', Examination::class);
 
         $examination = $createExamination->handle($this->validated($request));
 
@@ -28,7 +28,7 @@ class ExaminationController
             : back();
     }
 
-    public function update(Request $request, HumanExamination $examination, UpdateExamination $updateExamination): RedirectResponse
+    public function update(Request $request, Examination $examination, UpdateExamination $updateExamination): RedirectResponse
     {
         Gate::authorize('update', $examination);
 
@@ -40,11 +40,11 @@ class ExaminationController
     /**
      * The examination fields from the request. All are optional.
      *
-     * @return array{reference?: string|null, examiner?: string|null, person_name?: string|null, date?: string|null, notes?: string|null}
+     * @return array{reference?: string|null, examiner?: string|null, date?: string|null, notes?: string|null}
      */
     private function validated(Request $request): array
     {
-        /** @var array{reference?: string|null, examiner?: string|null, person_name?: string|null, date?: string|null, notes?: string|null} */
+        /** @var array{reference?: string|null, examiner?: string|null, date?: string|null, notes?: string|null} */
         return $request->validate([
             ...RecordRules::examination(),
             // Preserve the HTTP API's existing acceptance of Laravel date input.
